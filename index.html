@@ -1445,7 +1445,7 @@
             if (document.hidden || !missedAlert) return;
             const key = missedAlert;
             missedAlert = null;
-            playSound(key, true, 1, key === 'focus' ? 5.0 : 1, key === 'focus' ? 4000 : 0);
+            playSound(key, true, key === 'focus' ? 5.0 : 1, key === 'focus' ? 4000 : 0);
         });
 
         /* ==============================================================
@@ -1638,6 +1638,7 @@
             },
             
             loop(now) {
+                requestAnimationFrame((t) => this.loop(t));
                 this.ctx.clearRect(0, 0, this.width, this.height);
                 this.auroraPhase += 0.009;
                 
@@ -1702,7 +1703,6 @@
                 }
                 this.drawMeteors();
                 
-                requestAnimationFrame((t) => this.loop(t));
             },
             
             /* [Focus 모드: 보랏빛 은하수 성운 구름 & 미세 성간 먼지] */
@@ -2074,6 +2074,19 @@
 
         let focusHistory = safeGetJSON(`potato-history-${userId}`, {});
 
+        function mergeTodos(local, remote) {
+            const map = new Map();
+            (local || []).forEach(t => map.set(t.id, t));
+            (remote || []).forEach(t => {
+                const cur = map.get(t.id);
+                if (!cur || (t.updatedAt || 0) >= (cur.updatedAt || 0)) map.set(t.id, t);
+            });
+            return [...map.values()];
+        }
+        function isTodosAhead(merged, remote) {
+            const r = new Map((remote || []).map(t => [t.id, t]));
+            return merged.some(t => !r.has(t.id) || (t.updatedAt || 0) > (r.get(t.id).updatedAt || 0));
+        }
         function mergeFocusHistory(local, remote) {
             const out = {};
             const keys = new Set([...Object.keys(local || {}), ...Object.keys(remote || {})]);
@@ -2103,7 +2116,21 @@
             }
             return false;
         }
-     
+        
+        function mergeTodos(local, remote) {
+            const map = new Map();
+            (local || []).forEach(t => map.set(t.id, t));
+            (remote || []).forEach(t => {
+                const cur = map.get(t.id);
+                if (!cur || (t.updatedAt || 0) >= (cur.updatedAt || 0)) map.set(t.id, t);
+            });
+            return [...map.values()];
+        }
+        function isTodosAhead(merged, remote) {
+            const r = new Map((remote || []).map(t => [t.id, t]));
+            return merged.some(t => !r.has(t.id) || (t.updatedAt || 0) > (r.get(t.id).updatedAt || 0));
+        }
+        
         function saveState() {
             localStorage.setItem(`potato-todos-${userId}`, JSON.stringify(todos));
             localStorage.setItem(`potato-focus-seconds-${userId}`, accumulatedFocusSeconds.toString());
@@ -2147,7 +2174,11 @@
                 if (data.writerId === CLIENT_ID) return;
 
                 isSyncingFromCloud = true;
-                if (data.todos) todos = data.todos;
+                let todosAhead = false;
+                if (data.todos) {
+                    todos = mergeTodos(todos, data.todos);
+                    todosAhead = isTodosAhead(todos, data.todos);
+                }
                 let focusAhead = false;
                 const remoteKey = data.activeDayKey || '';
                 const pomoRank = (c, s) => c * 10 + (s === 4 ? 0 : (s === 0 ? -1 : s));
@@ -2213,7 +2244,7 @@
                 updateDisplay();
                 isSyncingFromCloud = false;
                 const cleaned = cleanupCompletedTodos();
-                const pushHistory = (historyAhead || focusAhead) && (Date.now() - lastMergePushMs > 15000);
+                const pushHistory = todosAhead || ((historyAhead || focusAhead) && (Date.now() - lastMergePushMs > 15000));
                 if (cleaned) renderTodos();
                 if (cleaned || pushHistory) {
                     if (pushHistory) lastMergePushMs = Date.now();
@@ -2271,7 +2302,11 @@
             d.setHours(0, 0, 0, 0);
             const startMs = d.getTime();
             const before = todos.length;
-            todos = todos.filter(t => !(t.completed && (t.completedAt || 0) < startMs));
+            const weekAgo = Date.now() - 7 * 86400000;
+            todos = todos.filter(t =>
+                !(t.completed && (t.completedAt || 0) < startMs) &&
+                !(t.deleted && (t.updatedAt || 0) < weekAgo)
+            );
             return todos.length !== before;
         }
         let midnightKey = '';
@@ -2432,10 +2467,10 @@
                 addFocusSeconds(consumed, now);
                 actualFocusSecondsCompleted += consumed;
 
-                // 15초 카운트다운 연출 실시간 동기화
-                CosmicFX.updateState(tabStates.focus.timeRemaining, 'focus', true);
+                    // 지금 보고 있는 탭일 때만 연출. 다른 탭이면 false → 자동 페이드아웃
+                    CosmicFX.updateState(tabStates.focus.timeRemaining, 'focus', currentMode === 'focus');
 
-                if (tabStates.focus.timeRemaining <= 0) {
+                    if (tabStates.focus.timeRemaining <= 0) {
                     tabStates.focus.timeRemaining = 0;
                     stopTimerWithAlert('focus');
                 }
@@ -2447,7 +2482,7 @@
                 tabStates.short.timeRemaining = Math.max(0, tabStates.short.timeRemaining - consumed);
 
                 // 15초 카운트다운 연출 실시간 동기화
-                CosmicFX.updateState(tabStates.short.timeRemaining, 'short', true);
+                CosmicFX.updateState(tabStates.short.timeRemaining, 'short', currentMode === 'short');
 
                 if (tabStates.short.timeRemaining <= 0) {
                     tabStates.short.timeRemaining = 0;
@@ -2622,12 +2657,13 @@
             lastCompletedMode = completedMode;
             customAlert.classList.add('show');
             
-            CosmicFX.stage = 3;
-            CosmicFX.activeVisualMode = completedMode;
-            CosmicFX.dimAlpha = 0.55;
-            CosmicFX.nebulaAlpha = 0.55;
-        }
-
+            if (completedMode === currentMode) {   // 보고 있는 탭일 때만 연출
+                            CosmicFX.stage = 3;
+                            CosmicFX.activeVisualMode = completedMode;
+                            CosmicFX.dimAlpha = 0.55;
+                            CosmicFX.nebulaAlpha = 0.55;
+                       }
+                    }
         /* [완료 확인 버튼: 부드러운 4단계 복귀 및 0.8초 페이드아웃] */
         let isClosingAlert = false;
         function closeCustomAlert() {
@@ -3168,7 +3204,7 @@
 
         function reorderTodosCustom(sourceId, targetId, position) {
             updateLastActive();
-            const uncompleted = todos.filter(t => !t.completed).sort((a, b) => a.order - b.order);
+            const uncompleted = todos.filter(t => !t.completed && !t.deleted).sort((a, b) => a.order - b.order);
             const sourceIdx = uncompleted.findIndex(t => t.id === sourceId);
             const targetIdx = uncompleted.findIndex(t => t.id === targetId);
 
@@ -3183,7 +3219,7 @@
             uncompleted.splice(newTargetIdx, 0, movedItem);
 
             uncompleted.forEach((item, index) => {
-                item.order = index + 1;
+                if (item.order !== index + 1) { item.order = index + 1; item.updatedAt = Date.now(); }
             });
 
             saveState();
@@ -3261,8 +3297,8 @@
         }
 
         function getSortedTodos() {
-            const uncompleted = todos.filter(t => !t.completed).sort((a, b) => a.order - b.order);
-            const completed = todos.filter(t => t.completed).sort((a, b) => (a.completedAt || 0) - (b.completedAt || 0));
+            const uncompleted = todos.filter(t => !t.completed && !t.deleted).sort((a, b) => a.order - b.order);
+            const completed = todos.filter(t => t.completed && !t.deleted).sort((a, b) => (a.completedAt || 0) - (b.completedAt || 0));
             return [...uncompleted, ...completed];
         }
 
@@ -3340,7 +3376,8 @@
                 text: text,
                 completed: false,
                 order: maxOrder + 1,
-                completedAt: null
+                completedAt: null,
+                updatedAt: Date.now()
             });
 
             input.value = '';
@@ -3363,6 +3400,7 @@
 
             item.completed = !item.completed;
             item.completedAt = item.completed ? Date.now() : null;
+            item.updatedAt = Date.now();
             saveState();
             renderTodos();
         }
@@ -3370,7 +3408,8 @@
         function deleteTodo(id, e) {
             updateLastActive();
             if (e) e.stopPropagation();
-            todos = todos.filter(t => t.id !== id);
+            const item = todos.find(t => t.id === id);
+            if (item) { item.deleted = true; item.updatedAt = Date.now(); }
             saveState();
             renderTodos();
         }
