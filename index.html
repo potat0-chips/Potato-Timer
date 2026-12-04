@@ -1996,10 +1996,6 @@
         }
 
         function savePomoState() {
-            localStorage.setItem(`potato-pomo-stars-${userId}`, pomoStars.toString());
-            localStorage.setItem(`potato-pomo-cycles-${userId}`, pomoCycleCount.toString());
-            localStorage.setItem(`potato-auto-pomo-${userId}`, isAutoPomo.toString());
-            localStorage.setItem(`potato-target-goal-${userId}`, targetCycleGoal.toString());
             saveState();
         }
 
@@ -2117,45 +2113,62 @@
             return false;
         }
         
-        function mergeTodos(local, remote) {
-            const map = new Map();
-            (local || []).forEach(t => map.set(t.id, t));
-            (remote || []).forEach(t => {
-                const cur = map.get(t.id);
-                if (!cur || (t.updatedAt || 0) >= (cur.updatedAt || 0)) map.set(t.id, t);
-            });
-            return [...map.values()];
-        }
-        function isTodosAhead(merged, remote) {
-            const r = new Map((remote || []).map(t => [t.id, t]));
-            return merged.some(t => !r.has(t.id) || (t.updatedAt || 0) > (r.get(t.id).updatedAt || 0));
-        }
-        
-        function saveState() {
-            persistTimerState();
-            localStorage.setItem(`potato-todos-${userId}`, JSON.stringify(todos));
-            localStorage.setItem(`potato-focus-seconds-${userId}`, accumulatedFocusSeconds.toString());
-            localStorage.setItem(`potato-last-date-${userId}`, lastSavedDate);
-            localStorage.setItem(`potato-active-day-${userId}`, activeDayKey);
-            localStorage.setItem(`potato-history-${userId}`, JSON.stringify(focusHistory));
+        const CLOUD_MIN_INTERVAL = 60000;   // Firestore 쓰기 최소 간격 (1분)
+        let cloudPushTimer = null;
+        let lastCloudPushMs = 0;
+        let cloudDirty = false;
 
-            if (isCloudSyncActive && db && !isSyncingFromCloud) {
-                db.collection("users").doc(userId).set({
-                    todos: todos,
-                    accumulatedFocusSeconds: accumulatedFocusSeconds,
-                    lastSavedDate: lastSavedDate,
-                    activeDayKey: activeDayKey,
-                    pomoStars: pomoStars,
-                    pomoCycleCount: pomoCycleCount,
-                    targetCycleGoal: targetCycleGoal,
-                    modeSettings: modeSettings,
-                    isAutoPomo: isAutoPomo,
-                    focusHistory: focusHistory,
-                    writerId: CLIENT_ID,
-                    updatedAt: Date.now(),
-                    updatedAtServer: firebase.firestore.FieldValue.serverTimestamp()
-                }, { merge: true }).catch(err => console.error("Firestore Save Error:", err));
+        function saveLocal() {
+            try {
+                localStorage.setItem(`potato-todos-${userId}`, JSON.stringify(todos));
+                localStorage.setItem(`potato-focus-seconds-${userId}`, accumulatedFocusSeconds.toString());
+                localStorage.setItem(`potato-last-date-${userId}`, lastSavedDate);
+                localStorage.setItem(`potato-active-day-${userId}`, activeDayKey);
+                localStorage.setItem(`potato-history-${userId}`, JSON.stringify(focusHistory));
+                localStorage.setItem(`potato-pomo-stars-${userId}`, pomoStars.toString());
+                localStorage.setItem(`potato-pomo-cycles-${userId}`, pomoCycleCount.toString());
+                localStorage.setItem(`potato-target-goal-${userId}`, targetCycleGoal.toString());
+                localStorage.setItem(`potato-auto-pomo-${userId}`, isAutoPomo.toString());
+            } catch (e) {}
+        }
+
+        function pushCloud() {
+            cloudDirty = false;
+            lastCloudPushMs = Date.now();
+            if (!isCloudSyncActive || !db || isSyncingFromCloud) return;
+            db.collection("users").doc(userId).set({
+                todos: todos,
+                accumulatedFocusSeconds: accumulatedFocusSeconds,
+                lastSavedDate: lastSavedDate,
+                activeDayKey: activeDayKey,
+                pomoStars: pomoStars,
+                pomoCycleCount: pomoCycleCount,
+                targetCycleGoal: targetCycleGoal,
+                modeSettings: modeSettings,
+                isAutoPomo: isAutoPomo,
+                focusHistory: focusHistory,
+                writerId: CLIENT_ID,
+                updatedAt: Date.now(),
+                updatedAtServer: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true }).catch(err => console.error("Firestore Save Error:", err));
+        }
+
+        // 로컬은 항상 즉시 저장, Firestore는 최대 1분에 1번만 (force=true면 즉시)
+        function saveState(force) {
+            saveLocal();
+            if (!isCloudSyncActive || !db || isSyncingFromCloud) return;
+            cloudDirty = true;
+            if (force === true) {
+                if (cloudPushTimer) { clearTimeout(cloudPushTimer); cloudPushTimer = null; }
+                pushCloud();
+                return;
             }
+            if (cloudPushTimer) return;
+            const wait = Math.max(3000, CLOUD_MIN_INTERVAL - (Date.now() - lastCloudPushMs));
+            cloudPushTimer = setTimeout(() => {
+                cloudPushTimer = null;
+                if (cloudDirty) pushCloud();
+            }, wait);
         }
 
         function initCloudSync() {
@@ -2226,18 +2239,10 @@
                 }
                 if (typeof data.isAutoPomo === 'boolean') {
                     isAutoPomo = data.isAutoPomo;
-                    localStorage.setItem(`potato-auto-pomo-${userId}`, isAutoPomo.toString());
                 }
 
-                localStorage.setItem(`potato-todos-${userId}`, JSON.stringify(todos));
-                localStorage.setItem(`potato-focus-seconds-${userId}`, accumulatedFocusSeconds.toString());
-                localStorage.setItem(`potato-last-date-${userId}`, lastSavedDate);
-                localStorage.setItem(`potato-active-day-${userId}`, activeDayKey);
-                localStorage.setItem(`potato-pomo-stars-${userId}`, pomoStars.toString());
-                localStorage.setItem(`potato-pomo-cycles-${userId}`, pomoCycleCount.toString());
-                localStorage.setItem(`potato-target-goal-${userId}`, targetCycleGoal.toString());
-                localStorage.setItem(`potato-history-${userId}`, JSON.stringify(focusHistory));
-
+                saveLocal();
+                
                 statsDateEl.textContent = getFormattedDate(new Date());
                 renderTodos();
                 updateStatsDisplay();
@@ -2704,14 +2709,9 @@
 
         function handleManualTabChange(mode) {
             updateLastActive();
-            if (isAutoPomo) {
-                isAutoPomo = false;
-                localStorage.setItem(`potato-auto-pomo-${userId}`, 'false');
-                renderPomoTracker();
-            }
             setMode(mode);
         }
-
+        
         /* [타이머 0초 완료 시: 알람 즉시 실행 및 고요한 축하 모드] */
         function stopTimerWithAlert(completedMode) {
             try { updateLastActive(); } catch (e) { console.warn('completion-activity', e); }
@@ -2805,7 +2805,7 @@
         }
 
         document.addEventListener('visibilitychange', () => {
-            if (document.hidden) return;
+            if (document.hidden) { saveState(true); return; }
             if (Object.values(tabStates).some(st => st.isRunning)) {
                 if (timerAnimationId) clearTimeout(timerAnimationId);
                 timerLoop(); // 밀린 시간을 즉시 한 번에 반영
@@ -2814,7 +2814,7 @@
             updateStatsDisplay();
             checkDayRollover();
         });
-        window.addEventListener('pagehide', () => { saveState(); });
+        window.addEventListener('pagehide', () => { saveState(true); });
         
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) saveState();   // 백그라운드로 가는 순간 저장
