@@ -717,6 +717,8 @@
             outline: none;
             box-shadow: inset 0 1px 3px rgba(0,0,0,0.06);
             transition: border-color 0.2s, box-shadow 0.2s;
+            -webkit-user-select: text;
+            user-select: text;
         }
         .settings-num-input:focus {
             border-color: #6A55C9;
@@ -2722,11 +2724,6 @@
 
         function handleManualTabChange(mode) {
             updateLastActive();
-            if (isAutoPomo) {
-                isAutoPomo = false;
-                localStorage.setItem(`potato-auto-pomo-${userId}`, 'false');
-                renderPomoTracker();
-            }
             setMode(mode);
         }
         
