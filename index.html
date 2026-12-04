@@ -1025,13 +1025,6 @@
         html, body, button, input, textarea, div, span { touch-action: manipulation; }
         .todo-drag-handle { touch-action: none; }
         .todo-drawer, .todo-list { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-        /* 키보드 탭 이동 시에만 포커스 링 표시 */
-        button:focus-visible, input:focus-visible, textarea:focus-visible,
-        .pomo-auto-toggle-wrap:focus-visible {
-            outline: 2px solid #ffffff !important;
-            outline-offset: 2px;
-        }
-        .adjust-btn:focus-visible { border-radius: 12px; }
     </style>
     <script>
         if (window.navigator.standalone === true) document.documentElement.classList.add('standalone');
@@ -2729,6 +2722,11 @@
 
         function handleManualTabChange(mode) {
             updateLastActive();
+            if (isAutoPomo) {
+                isAutoPomo = false;
+                localStorage.setItem(`potato-auto-pomo-${userId}`, 'false');
+                renderPomoTracker();
+            }
             setMode(mode);
         }
         
@@ -2868,7 +2866,6 @@
             });
 
             settingsModal.classList.add('show');
-            setTimeout(() => document.getElementById('input-focus-min').focus(), 50);
         }
 
         /* 모달이 열려 있으면 Tab/Shift+Tab 이 모달 안에서만 순환 */
