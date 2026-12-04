@@ -2386,33 +2386,28 @@
 
         function adjustTime(amount) {
             updateLastActive();
-            if (currentMode === 'timer') return; 
+            if (currentMode === 'timer') return;
 
             const delta = amount * 60;
             let state = tabStates[currentMode];
 
-            if (delta < 0 && state.timeRemaining <= 10) {
-                if (state.isRunning) {
-                    state.timeRemaining = 0;
-                    updateDisplay();
-                    stopTimerWithAlert(currentMode);
-                }
-                return; 
-            }
+            // 마이너스: 누른 뒤 남은 시간이 1분 미만이 되면 동작하지 않음 (정지/실행 중 모두)
+            if (delta < 0 && state.timeRemaining + delta < 60) return;
+
             state.timeRemaining += delta;
             if (state.timeRemaining > 999 * 60 + 59) state.timeRemaining = 999 * 60 + 59;
             if (state.timeRemaining < 0) state.timeRemaining = 0;
-            
+
             state.totalSeconds = state.isRunning ? (state.totalSeconds + delta) : state.timeRemaining;
             if (state.totalSeconds < state.timeRemaining) state.totalSeconds = state.timeRemaining;
-            
+
             // 15초 이상으로 늘어나면 효과가 서서히 사라지도록 처리
             if (state.timeRemaining > 15) {
                 if (CosmicFX.stage > 0 && CosmicFX.stage !== 4) {
                     CosmicFX.dismiss();
                 }
             }
-            
+
             updateDisplay();
         }
 
@@ -2730,6 +2725,12 @@
         function stopTimerWithAlert(completedMode) {
             try { updateLastActive(); } catch (e) { console.warn('completion-activity', e); }
             tabStates[completedMode].isRunning = false;
+
+            const doneSetting = modeSettings[completedMode];
+            if (doneSetting) {
+                tabStates[completedMode].totalSeconds = doneSetting.min * 60 + doneSetting.sec;
+                tabStates[completedMode].timeRemaining = tabStates[completedMode].totalSeconds;
+            }
             
             if (completedMode === currentMode) {
                 startBtn.textContent = 'START';
@@ -3619,35 +3620,6 @@
         document.addEventListener('dblclick', (e) => {
             if (isTouchDevice) e.preventDefault();
         }, { passive: false });
-
-        /* [Safari 등에서 Tab이 입력창으로만 가는 문제: 직접 포커스 이동] */
-        document.addEventListener('keydown', function (e) {
-            if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey) return;
-
-            const alertOpen = document.querySelector('.custom-alert-overlay.show');
-            const modalOpen = document.querySelector('.settings-modal-overlay.show');
-            const scope = alertOpen || modalOpen || document;
-
-            const selector = 'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
-
-            const items = Array.from(scope.querySelectorAll(selector)).filter(el => {
-                // 닫혀 있는 모달 안의 요소 제외
-                if (el.closest('.settings-modal-overlay:not(.show), .custom-alert-overlay:not(.show)')) return false;
-                // 모달이 없을 때, 닫혀 있는 투두 서랍 안의 요소 제외
-                if (scope === document && el.closest('.todo-drawer:not(.open)')) return false;
-                return el.getClientRects().length > 0;
-            });
-            if (!items.length) return;
-
-            const i = items.indexOf(document.activeElement);
-            const next = e.shiftKey
-                ? (i <= 0 ? items.length - 1 : i - 1)
-                : (i >= items.length - 1 ? 0 : i + 1);
-
-            e.preventDefault();
-            items[next].focus();
-            if (items[next].select && items[next].tagName === 'INPUT') items[next].select();
-        }, true);
 
         /* [초기 구동 & 우주 쇼 캔버스 활성화] */
         CosmicFX.init();
