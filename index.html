@@ -1023,6 +1023,13 @@
         html, body, button, input, textarea, div, span { touch-action: manipulation; }
         .todo-drag-handle { touch-action: none; }
         .todo-drawer, .todo-list { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+        /* 키보드 탭 이동 시에만 포커스 링 표시 */
+        button:focus-visible, input:focus-visible, textarea:focus-visible,
+        .pomo-auto-toggle-wrap:focus-visible {
+            outline: 2px solid #ffffff !important;
+            outline-offset: 2px;
+        }
+        .adjust-btn:focus-visible { border-radius: 12px; }
     </style>
     <script>
         if (window.navigator.standalone === true) document.documentElement.classList.add('standalone');
@@ -1093,7 +1100,9 @@
             <div class="pomo-tracker-bar">
                 <div class="pomo-stars-group" id="pomo-stars-box"></div>
                 <div class="pomo-count-text" id="pomo-cycle-counter">0/3</div>
-                <div class="pomo-auto-toggle-wrap" onclick="toggleAutoPomo()" title="연속 자동 실행">
+                <div class="pomo-auto-toggle-wrap" onclick="toggleAutoPomo()" title="연속 자동 실행"
+                    tabindex="0" role="switch" id="pomo-auto-wrap"
+                    onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleAutoPomo();}">
                     <div class="pomo-toggle-switch" id="pomo-auto-switch">
                         <div class="pomo-toggle-knob"></div>
                     </div>
@@ -2035,6 +2044,15 @@
 
         setupAdjustButton('btn-adjust-minus', -1);
         setupAdjustButton('btn-adjust-plus', 1);
+        ['btn-adjust-minus', 'btn-adjust-plus'].forEach(id => {
+            document.getElementById(id).addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    updateLastActive();
+                    adjustTime(id === 'btn-adjust-minus' ? -1 : 1);
+                }
+            });
+        });
 
         function adjustLayoutScale() {
             const baseW = 480;
