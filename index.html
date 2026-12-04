@@ -79,7 +79,6 @@
 
         button, input, textarea, div, span, p {
             font-family: 'IM_Hyemin', sans-serif !important;
-            transform: translateZ(0);
         }
 
         /* [우주 쇼 전용 고성능 Canvas] */
@@ -201,7 +200,7 @@
         .timer-container { position: relative; width: 260px; height: 260px; display: flex; align-items: center; justify-content: center; }
         
         .timer-svg { 
-            transform: rotate(-90deg) translateZ(0); 
+            transform: rotate(-90deg); 
             width: 100%; 
             height: 100%; 
         }
@@ -316,7 +315,6 @@
             align-items: center;
             gap: 6px;
             justify-content: flex-start;
-            transform: translateZ(0);
         }
 
         .pomo-star-icon {
@@ -324,9 +322,6 @@
             height: 18px;
             flex-shrink: 0;
             display: block;
-            transform: translateZ(0);
-            backface-visibility: hidden;
-            will-change: transform;
         }
         .pomo-star-icon.filled {
             filter: drop-shadow(0 0 5px rgba(255, 215, 0, 0.9));
@@ -342,7 +337,6 @@
             padding: 0 8px;
             text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6) !important;
             transition: color 0.2s;
-            backface-visibility: hidden;
             -webkit-font-smoothing: subpixel-antialiased;
         }
         .pomo-count-text.max-achieved {
@@ -360,7 +354,6 @@
             align-items: center;
             justify-content: flex-end;
             cursor: pointer;
-            transform: translateZ(0);
         }
 
         .pomo-toggle-switch {
@@ -374,7 +367,6 @@
             cursor: pointer;
             flex-shrink: 0;
             box-shadow: none !important;
-            transform: translateZ(0);
         }
         .pomo-toggle-switch.active {
             background-color: #6A55C9;
@@ -606,22 +598,24 @@
 
         /* [환경설정 팝업 모달] */
         .settings-modal-overlay {
-            position: fixed;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background-color: rgba(6, 11, 23, 0.65);
-            backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.35s cubic-bezier(0.25, 1, 0.5, 1);
-            z-index: 2500;
+          position: fixed;
+          top: 0; left: 0; right: 0; bottom: 0;
+          background-color: rgba(6, 11, 23, 0.65);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          opacity: 0;
+          visibility: hidden;
+          pointer-events: none;
+          transition: opacity 0.35s cubic-bezier(0.25, 1, 0.5, 1), visibility 0.35s;
+          z-index: 2500;
         }
         .settings-modal-overlay.show {
-            opacity: 1;
-            pointer-events: auto;
+          opacity: 1;
+          visibility: visible;
+          pointer-events: auto;
+          backdrop-filter: blur(4px);
+          -webkit-backdrop-filter: blur(4px);
         }
         .settings-modal-box {
             background-color: rgba(255, 255, 255, 0.88);
@@ -2348,15 +2342,30 @@
                 const cycleIndex = Math.floor(displaySecs / 3600);
                 const progressRatio = (displaySecs % 3600) / 3600;
                 
-                if (cycleIndex % 2 === 0) { 
+                if (currentMode === 'timer') {
+                  const cycleIndex = Math.floor(displaySecs / 3600);
+                  const progressRatio = (displaySecs % 3600) / 3600;
+                  let dash;
+
+                  if (cycleIndex % 2 === 0) {
                     const emptyLen = progressRatio * totalLength;
                     const fillLen = totalLength - emptyLen;
-                    progressCircle.style.strokeDasharray = `0 ${emptyLen} ${fillLen} ${totalLength}`;
-                } else { 
+                    dash = `0 ${emptyLen.toFixed(2)} ${fillLen.toFixed(2)} ${totalLength}`;
+                  } else {
                     const fillLen = progressRatio * totalLength;
-                    progressCircle.style.strokeDasharray = `${fillLen} ${totalLength}`;
-                }
-            } else {
+                    dash = `${fillLen.toFixed(2)} ${totalLength}`;
+                  }
+
+                  // 값이 실제로 바뀔 때만 다시 그림 (1초에 1번)
+                  if (progressCircle.__lastDash !== dash) {
+                    progressCircle.style.strokeDasharray = dash;
+                    progressCircle.__lastDash = dash;
+                  }
+                  if (progressCircle.__lastOff !== '0') {
+                    progressCircle.style.strokeDashoffset = '0';
+                    progressCircle.__lastOff = '0';
+                  }
+                } else {
                 const offset = totalLength - (state.timeRemaining / (state.totalSeconds || 1)) * totalLength;
                 const offStr = (isNaN(offset) ? 0 : offset).toFixed(2);
                 if (progressCircle.__lastDash !== 'full') { progressCircle.style.strokeDasharray = `${totalLength} ${totalLength}`; progressCircle.__lastDash = 'full'; }
