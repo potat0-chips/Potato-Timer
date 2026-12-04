@@ -11,7 +11,7 @@
     <link rel="apple-touch-icon" href="./potato.png">
 
     <title>Potato Timer</title>
-    <meta name="potato-build" content="R48-RestoredAudioReliable-20261111">
+    <meta name="potato-build" content="R49-RenderFix-RunStateRestore-20261204">
     
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
@@ -30,7 +30,6 @@
             -webkit-tap-highlight-color: transparent !important;
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
-            text-rendering: optimizeLegibility;
         }
 
         html, body {
@@ -77,6 +76,7 @@
             z-index: 999999 !important;
         }
 
+        /* [수정] 전 요소 translateZ(0) 제거: GPU 레이어 폭증이 화면 깨짐의 주원인 */
         button, input, textarea, div, span, p {
             font-family: 'IM_Hyemin', sans-serif !important;
         }
@@ -200,21 +200,16 @@
         .timer-container { position: relative; width: 260px; height: 260px; display: flex; align-items: center; justify-content: center; }
         
         .timer-svg { 
-            transform: rotate(-90deg); 
             width: 100%; 
             height: 100%; 
         }
         
         .circle-bg { fill: none; stroke: rgba(255, 255, 255, 0.15); stroke-width: 2; }
         
+        /* [수정] 굵은 stroke(110) 트릭 대신 부채꼴(path) 채우기로 렌더링 (WebKit 렌더 버그 회피) */
         .circle-progress {
-            fill: none; 
-            stroke: rgba(255, 255, 255, 0.23); 
-            stroke-width: 110; 
-            transform-origin: 50% 50%;
-            stroke-dasharray: 345.57; 
-            stroke-dashoffset: 0; 
-            transition: none; 
+            fill: rgba(255, 255, 255, 0.23); 
+            stroke: none; 
         }
         
         .time-display {
@@ -274,30 +269,30 @@
         }
         .btn-icon-custom svg { width: 16px; height: 16px; fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
-        .btn-start:active { background-color: #5542a8 !important; transform: scale(0.95) translateZ(0) !important; filter: brightness(0.9); }
-        .tab-btn:active { background-color: rgba(255, 255, 255, 0.9); transform: scale(0.95) translateZ(0); filter: brightness(0.9); }
+        .btn-start:active { background-color: #5542a8 !important; transform: scale(0.95) !important; filter: brightness(0.9); }
+        .tab-btn:active { background-color: rgba(255, 255, 255, 0.9); transform: scale(0.95); filter: brightness(0.9); }
         .tab-btn.active:active { background-color: #5542a8; }
-        .adjust-btn:active { opacity: 0.5; transform: scale(0.92) translateZ(0); background: transparent !important; }
-        .btn-icon-custom:active { background-color: rgba(255, 255, 255, 0.3); transform: scale(0.92) translateZ(0); }
-        .top-action-btn:active, .bottom-action-btn:active { transform: scale(0.92) translateZ(0); background-color: rgba(255, 255, 255, 0.35); }
-        .todo-toggle-btn:active { background-color: rgba(255, 255, 255, 0.4); transform: translateX(-50%) scale(0.97) translateZ(0) !important; }
-        .todo-add-btn:active { background-color: #5542a8; transform: scale(0.95) translateZ(0); }
-        .custom-alert-btn:active { background-color: #5542a8; transform: scale(0.95) translateZ(0); }
+        .adjust-btn:active { opacity: 0.5; transform: scale(0.92); background: transparent !important; }
+        .btn-icon-custom:active { background-color: rgba(255, 255, 255, 0.3); transform: scale(0.92); }
+        .top-action-btn:active, .bottom-action-btn:active { transform: scale(0.92); background-color: rgba(255, 255, 255, 0.35); }
+        .todo-toggle-btn:active { background-color: rgba(255, 255, 255, 0.4); transform: translateX(-50%) scale(0.97) !important; }
+        .todo-add-btn:active { background-color: #5542a8; transform: scale(0.95); }
+        .custom-alert-btn:active { background-color: #5542a8; transform: scale(0.95); }
         .settings-close-btn:active { color: #ff4d4f !important; transform: scale(0.9); }
 
         @media (hover: hover) {
             .tab-btn:hover:not(.active) { background-color: rgba(255, 255, 255, 0.9); }
             .tab-btn.active:hover { background-color: #8E79E7; box-shadow: 0 4px 12px rgba(142, 121, 231, 0.6); }
-            .adjust-btn:hover { transform: scale(1.2) translateZ(0); }
+            .adjust-btn:hover { transform: scale(1.2); }
             .btn-start:hover { background-color: #8E79E7 !important; }
-            .btn-icon-custom:hover { background-color: rgba(255, 255, 255, 0.25); border-color: rgba(255, 255, 255, 0.5); transform: translateY(-2px) translateZ(0); }
+            .btn-icon-custom:hover { background-color: rgba(255, 255, 255, 0.25); border-color: rgba(255, 255, 255, 0.5); transform: translateY(-2px); }
             .todo-toggle-btn:hover { background-color: rgba(255, 255, 255, 0.35); }
             .todo-add-btn:hover { background-color: #8E79E7; }
             .custom-alert-btn:hover { background-color: #8E79E7; }
             .settings-close-btn:hover { color: #111111; }
             .hourly-bar-col:hover .hourly-bar:not(.empty) { background: #8E79E7; }
-            .bottom-action-btn:hover { background-color: rgba(255, 255, 255, 0.3); transform: scale(1.08) translateZ(0); }
-            .top-action-btn:hover { background-color: rgba(255, 255, 255, 0.3); transform: scale(1.08) translateZ(0); }
+            .bottom-action-btn:hover { background-color: rgba(255, 255, 255, 0.3); transform: scale(1.08); }
+            .top-action-btn:hover { background-color: rgba(255, 255, 255, 0.3); transform: scale(1.08); }
         }
 
         .pomo-tracker-bar {
@@ -339,14 +334,15 @@
             transition: color 0.2s;
             -webkit-font-smoothing: subpixel-antialiased;
         }
+        /* [수정] filter(drop-shadow) 무한 애니메이션은 계속 리페인트를 유발 → opacity 호흡으로 교체 */
         .pomo-count-text.max-achieved {
             color: #ffd700;
             text-shadow: 0 0 8px rgba(255, 215, 0, 0.8) !important;
             animation: goalGlow 1.8s infinite alternate ease-in-out;
         }
         @keyframes goalGlow {
-            from { filter: drop-shadow(0 0 2px rgba(255, 215, 0, 0.6)); }
-            to { filter: drop-shadow(0 0 8px rgba(255, 215, 0, 1)); }
+            from { opacity: 0.72; }
+            to { opacity: 1; }
         }
 
         .pomo-auto-toggle-wrap {
@@ -404,7 +400,7 @@
             position: fixed !important; 
             bottom: 0px !important; 
             left: 50% !important; 
-            transform: translateX(-50%) translateZ(0) !important; 
+            transform: translateX(-50%) !important; 
             transition: bottom 0.3s cubic-bezier(0.25, 1, 0.5, 1), background-color 0.2s; 
             box-shadow: 0 -2px 10px rgba(0,0,0,0.15); 
             z-index: 1000 !important;
@@ -418,7 +414,7 @@
             position: fixed !important; 
             bottom: -320px !important; 
             left: 50% !important; 
-            transform: translateX(-50%) translateZ(0) !important; 
+            transform: translateX(-50%) !important; 
             width: 360px; 
             max-width: 92vw; 
             height: 290px;
@@ -598,24 +594,22 @@
 
         /* [환경설정 팝업 모달] */
         .settings-modal-overlay {
-          position: fixed;
-          top: 0; left: 0; right: 0; bottom: 0;
-          background-color: rgba(6, 11, 23, 0.65);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          opacity: 0;
-          visibility: hidden;
-          pointer-events: none;
-          transition: opacity 0.35s cubic-bezier(0.25, 1, 0.5, 1), visibility 0.35s;
-          z-index: 2500;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(6, 11, 23, 0.65);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.35s cubic-bezier(0.25, 1, 0.5, 1);
+            z-index: 2500;
         }
         .settings-modal-overlay.show {
-          opacity: 1;
-          visibility: visible;
-          pointer-events: auto;
-          backdrop-filter: blur(4px);
-          -webkit-backdrop-filter: blur(4px);
+            opacity: 1;
+            pointer-events: auto;
         }
         .settings-modal-box {
             background-color: rgba(255, 255, 255, 0.88);
@@ -1026,7 +1020,7 @@
     <!-- [우주 쇼 캔버스] -->
     <canvas id="cosmic-canvas"></canvas>
 
-    <!-- [우측 상단 음소거 버튼: HTML에 정적 SVG 기본 탑재로 상시 가시성 보장] -->
+    <!-- [우측 상단 음소거 버튼] -->
     <button class="top-action-btn mute-btn" id="mute-toggle-btn" onclick="toggleMute()" title="소리 끄기 (음소거)">
         <svg id="mute-icon" viewBox="0 0 24 24">
             <g transform="translate(1, 0)">
@@ -1067,7 +1061,7 @@
                 <div class="timer-container">
                     <svg class="timer-svg" viewBox="0 0 240 240">
                         <circle class="circle-bg" cx="120" cy="120" r="111"></circle>
-                        <circle class="circle-progress" id="progress" cx="120" cy="120" r="55"></circle>
+                        <path class="circle-progress" id="progress" d=""></path>
                     </svg>
                     <div class="time-display" id="time-text">25:00</div>
                 </div>
@@ -1215,7 +1209,7 @@
     <!-- 차트 호버/터치 툴팁 -->
     <div class="chart-tooltip" id="chart-tooltip"></div>
 
-    <!-- [좌측 하단 전체화면 버튼: HTML에 정적 SVG 기본 탑재] -->
+    <!-- [좌측 하단 전체화면 버튼] -->
     <button class="bottom-action-btn fullscreen-btn" id="fullscreen-toggle-btn" onclick="toggleFullScreen(event)" title="화면 축소">
         <svg id="fs-icon" viewBox="0 0 24 24">
             <path d="M4 10h3.5a1.5 1.5 0 0 0 1.5-1.5V5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -1233,6 +1227,11 @@
     </button>
 
     <script>
+        /* [수정] localStorage 안전 래퍼: 저장소가 막힌 환경(사생활 보호 모드 등)에서도 멈추지 않음 */
+        function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+        function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+        function lsRemove(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
         const firebaseConfig = {
             apiKey: "AIzaSyDUQR8UdbWhyBZHUqegvd6ZSjfXuGiNYpI",
             authDomain: "potato-timer-402f8.firebaseapp.com",
@@ -1301,7 +1300,7 @@
 
         function createFreshAudioCtx() {
             if (!AudioCtxClass) return null;
-            setAudioSession('ambient');   // ← 추가: 컨텍스트가 살아 있어도 다른 앱 음악을 끊지 않음
+            setAudioSession('ambient');   // 컨텍스트가 살아 있어도 다른 앱 음악을 끊지 않음
             cancelPendingAlarm();
             if (audioCtx) { try { audioCtx.close(); } catch (e) {} }
             try {
@@ -1317,10 +1316,10 @@
         }
 
         // 사용자가 START를 누른 순간에만 호출
+        // [수정] 정상 동작 중인(running) 컨텍스트는 재사용하고, 없거나 닫혔거나 멈춘 경우에만 새로 만듦
         function prepareAudio(forceFresh) {
             if (isMuted || soundRequest) return;
-            if (!audioCtx || forceFresh || audioCtx.state === 'closed') createFreshAudioCtx();
-            else if (audioCtx.state !== 'running') { try { audioCtx.resume(); } catch (e) {} }
+            if (!audioCtx || audioCtx.state === 'closed' || audioCtx.state !== 'running') createFreshAudioCtx();
         }
 
         function stopAllSound() {
@@ -1464,7 +1463,7 @@
             stars: [],
             maxStars: 60,
             
-            stardust: [],      // 은하수 전용 미세 성간 먼지 파티클 복원
+            stardust: [],      // 은하수 전용 미세 성간 먼지 파티클
             
             meteors: [],
             meteorTimer: 0,
@@ -1472,14 +1471,19 @@
             
             auroraPhase: 0,
             recoveryStartTime: 0,
+
+            lastFrame: 0,      // [추가] 평상시 30fps 제한용
+            frameDt: 1,        // [추가] 프레임 간격 보정 (60fps = 1)
             
             init() {
                 this.canvas = document.getElementById('cosmic-canvas');
                 this.ctx = this.canvas.getContext('2d');
                 this.handleResize();
                 window.addEventListener('resize', () => this.handleResize());
+                // [추가] 백그라운드에서 돌아오면 캔버스 버퍼를 새로 할당해 깨진 타일을 초기화
+                document.addEventListener('visibilitychange', () => { if (!document.hidden) this.handleResize(); });
                 
-                // [배경 별: 거대 원형 없이 조그맣고 은은한 핀포인트 점 (반지름 0.6px ~ 1.1px)]
+                // [배경 별: 조그맣고 은은한 핀포인트 점 (반지름 0.6px ~ 1.1px)]
                 this.stars = [];
                 for (let i = 0; i < 180; i++) {
                     this.stars.push({
@@ -1491,7 +1495,7 @@
                     });
                 }
                 
-                // [Focus 은하수 미세 성간 먼지 파티클 140개 복원]
+                // [Focus 은하수 미세 성간 먼지 파티클 140개]
                 this.stardust = [];
                 const dustPalette = ['#ffffff', '#ffffff', '#f3e8ff', '#e9d5ff', '#d8b4fe'];
                 for (let i = 0; i < 140; i++) {
@@ -1515,11 +1519,12 @@
             },
             
             handleResize() {
-                this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+                // [수정] 캔버스 해상도 상한 2 → 1.5 (GPU 메모리 절약)
+                this.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
                 this.width = window.innerWidth;
                 this.height = window.innerHeight;
-                this.canvas.width = this.width * this.dpr;
-                this.canvas.height = this.height * this.dpr;
+                this.canvas.width = Math.round(this.width * this.dpr);
+                this.canvas.height = Math.round(this.height * this.dpr);
                 this.ctx.setTransform(1, 0, 0, 1, 0, 0);
                 this.ctx.scale(this.dpr, this.dpr);
             },
@@ -1633,8 +1638,14 @@
             
             loop(now) {
                 requestAnimationFrame((t) => this.loop(t));
+
+                // [수정] 평상시(효과 없음)에는 약 30fps로 제한해 GPU 부하 절감
+                if (this.stage === 0 && now - this.lastFrame < 30) return;
+                this.frameDt = Math.min(3, Math.max(1, (now - this.lastFrame) / 16.67));
+                this.lastFrame = now;
+
                 this.ctx.clearRect(0, 0, this.width, this.height);
-                this.auroraPhase += 0.009;
+                this.auroraPhase += 0.009 * this.frameDt;
                 
                 // [4단계: 복귀기 3.5초간 서서히 소멸]
                 if (this.stage === 4) {
@@ -1724,7 +1735,7 @@
                 
                 // 은하수 줄기를 따라 고요히 흐르는 미세 먼지 입자
                 this.stardust.forEach(sd => {
-                    sd.phase += sd.twinkle;
+                    sd.phase += sd.twinkle * this.frameDt;
                     const pt = this.getMilkyWayPoint(sd.t);
                     const px = pt.x + sd.spread;
                     const py = pt.y - sd.spread * 0.3;
@@ -1740,12 +1751,11 @@
                 this.ctx.restore();
             },
             
-            /* [Break 모드: 보랏빛이 없는 순수 에메랄드·민트·청록빛 북극광 실크 커튼 오로라] */
+            /* [Break 모드: 순수 에메랄드·민트·청록빛 북극광 실크 커튼 오로라] */
             drawAuroraSeamless(alpha) {
                 this.ctx.save();
                 this.ctx.globalCompositeOperation = 'screen';
                 
-                // 순수 에메랄드, 민트, 청록빛 3중 파형
                 const ribbons = [
                     { yFactor: 0.26, amp: 34, speed: 0.6, r: 16, g: 185, b: 129, a: 0.28 },  // 선명한 에메랄드
                     { yFactor: 0.32, amp: 44, speed: 0.85, r: 52, g: 211, b: 153, a: 0.32 }, // 화사한 민트
@@ -1783,14 +1793,14 @@
                 this.ctx.restore();
             },
             
-            /* [배경 별: 거대 원형 없이 조그맣고 은은한 점(0.6~1.1px)으로만 투명도 호흡] */
+            /* [배경 별: 조그맣고 은은한 점(0.6~1.1px)으로만 투명도 호흡] */
             drawStars() {
                 const count = Math.min(this.maxStars, this.stars.length);
                 for (let i = 0; i < count; i++) {
                     const s = this.stars[i];
-                    s.phase += s.twinkleSpeed;
+                    s.phase += s.twinkleSpeed * this.frameDt;
                     const twinkle = (Math.sin(s.phase) + 1) * 0.5; // 0 ~ 1
-                    const currentAlpha = 0.18 + twinkle * 0.65;   // 크기 변화 없이 투명도만 부드럽게 반짝임
+                    const currentAlpha = 0.18 + twinkle * 0.65;
 
                     this.ctx.fillStyle = `rgba(255, 255, 255, ${currentAlpha})`;
                     this.ctx.beginPath();
@@ -1800,13 +1810,14 @@
             },
             
             drawMeteors() {
+                const dt = this.frameDt;
                 for (let i = this.meteors.length - 1; i >= 0; i--) {
                     const m = this.meteors[i];
-                    m.x += m.vx;
-                    m.y += m.vy;
+                    m.x += m.vx * dt;
+                    m.y += m.vy * dt;
                     
                     if (this.stage === 4) {
-                        m.alpha *= 0.94;
+                        m.alpha *= Math.pow(0.94, dt);
                     }
                     
                     const tailX = m.x - (m.vx / Math.hypot(m.vx, m.vy)) * m.len;
@@ -1840,11 +1851,10 @@
         };
 
         function getInitialModeSettings() {
-            let isSavePermanent = false; 
-            try { isSavePermanent = localStorage.getItem(`potato-save-default-${userId}`) === 'true'; } catch (e) {}
+            const isSavePermanent = lsGet(`potato-save-default-${userId}`) === 'true';
             if (isSavePermanent) {
                 try {
-                    const saved = localStorage.getItem(`potato-timer-presets-${userId}`);
+                    const saved = lsGet(`potato-timer-presets-${userId}`);
                     if (saved) {
                         const parsed = JSON.parse(saved);
                         if (parsed.focus && parsed.short) return parsed;
@@ -1855,8 +1865,7 @@
         }
 
         let modeSettings = getInitialModeSettings();
-        let targetCycleGoal = 3; 
-        try { targetCycleGoal = parseInt(localStorage.getItem(`potato-target-goal-${userId}`), 10) || 3; } catch (e) {}
+        let targetCycleGoal = parseInt(lsGet(`potato-target-goal-${userId}`), 10) || 3;
 
         let tabStates = {
             focus: { timeRemaining: modeSettings.focus.min * 60 + modeSettings.focus.sec, totalSeconds: modeSettings.focus.min * 60 + modeSettings.focus.sec, isRunning: false },
@@ -1867,26 +1876,19 @@
         let currentMode = 'focus'; 
         let timerAnimationId = null;
         let lastTimestamp = null;
-        
-        const totalLength = 345.57; 
 
-        let pomoStars = 0; 
-        try { pomoStars = parseInt(localStorage.getItem(`potato-pomo-stars-${userId}`), 10) || 0; } catch (e) {}
-        let pomoCycleCount = 0; 
-        try { pomoCycleCount = parseInt(localStorage.getItem(`potato-pomo-cycles-${userId}`), 10) || 0; } catch (e) {}
+        let pomoStars = parseInt(lsGet(`potato-pomo-stars-${userId}`), 10) || 0;
+        let pomoCycleCount = parseInt(lsGet(`potato-pomo-cycles-${userId}`), 10) || 0;
         
-        let storedAutoPomo = null; 
-        try { storedAutoPomo = localStorage.getItem(`potato-auto-pomo-${userId}`); } catch (e) {}
-        let isAutoPomo = storedAutoPomo === 'true'; 
+        let isAutoPomo = lsGet(`potato-auto-pomo-${userId}`) === 'true'; 
 
-        let lastActiveTime = Date.now(); 
-        try { lastActiveTime = parseInt(localStorage.getItem(`potato-last-active-${userId}`), 10) || Date.now(); } catch (e) {}
+        let lastActiveTime = parseInt(lsGet(`potato-last-active-${userId}`), 10) || Date.now();
         let actualFocusSecondsCompleted = 0; 
         let lastCompletedMode = 'focus'; 
 
         function updateLastActive() {
             lastActiveTime = Date.now();
-            try { localStorage.setItem(`potato-last-active-${userId}`, lastActiveTime.toString()); } catch (e) {}
+            lsSet(`potato-last-active-${userId}`, lastActiveTime.toString());
         }
 
         const timeText = document.getElementById('time-text');
@@ -1913,9 +1915,8 @@
 
         let isTooltipPinned = false;
 
-        /* [음소거 로직: 초기 진입 시 음소거 락 완전 해제 및 기본 사운드 출력 보장] */
-        let isMuted = false;
-        try { isMuted = localStorage.getItem(`potato-muted-${userId}`) === 'true'; } catch (e) {}
+        /* [음소거 로직] */
+        let isMuted = lsGet(`potato-muted-${userId}`) === 'true';
 
         const ICON_SOUND_ON = `
             <g transform="translate(1, 0)">
@@ -1939,7 +1940,7 @@
         function toggleMute() {
             updateLastActive();
             isMuted = !isMuted;
-            try { localStorage.setItem(`potato-muted-${userId}`, isMuted.toString()); } catch (e) {}
+            lsSet(`potato-muted-${userId}`, isMuted.toString());
             updateMuteDisplay();
             // 타이머가 도는 중에 소리를 켰을 때만 오디오 준비
             if (!isMuted && Object.values(tabStates).some(s => s.isRunning)) prepareAudio(false);
@@ -1985,15 +1986,15 @@
         function toggleAutoPomo() {
             updateLastActive();
             isAutoPomo = !isAutoPomo;
-            localStorage.setItem(`potato-auto-pomo-${userId}`, isAutoPomo.toString());
+            lsSet(`potato-auto-pomo-${userId}`, isAutoPomo.toString());
             renderPomoTracker();
         }
 
         function savePomoState() {
-            localStorage.setItem(`potato-pomo-stars-${userId}`, pomoStars.toString());
-            localStorage.setItem(`potato-pomo-cycles-${userId}`, pomoCycleCount.toString());
-            localStorage.setItem(`potato-auto-pomo-${userId}`, isAutoPomo.toString());
-            localStorage.setItem(`potato-target-goal-${userId}`, targetCycleGoal.toString());
+            lsSet(`potato-pomo-stars-${userId}`, pomoStars.toString());
+            lsSet(`potato-pomo-cycles-${userId}`, pomoCycleCount.toString());
+            lsSet(`potato-auto-pomo-${userId}`, isAutoPomo.toString());
+            lsSet(`potato-target-goal-${userId}`, targetCycleGoal.toString());
             saveState();
         }
 
@@ -2054,12 +2055,12 @@
         }
 
         let todos = safeGetJSON(`potato-todos-${userId}`, []);
-        let accumulatedFocusSeconds = parseFloat(localStorage.getItem(`potato-focus-seconds-${userId}`)) || 0;
-        let lastSavedDate = localStorage.getItem(`potato-last-date-${userId}`) || "";
-        let activeDayKey = localStorage.getItem(`potato-active-day-${userId}`) || '';
+        let accumulatedFocusSeconds = parseFloat(lsGet(`potato-focus-seconds-${userId}`)) || 0;
+        let lastSavedDate = lsGet(`potato-last-date-${userId}`) || "";
+        let activeDayKey = lsGet(`potato-active-day-${userId}`) || '';
         let focusSessionTarget = null;
         const CLIENT_ID = Math.random().toString(36).slice(2) + Date.now().toString(36);
-        let lastServerTs = parseInt(localStorage.getItem(`potato-server-ts-${userId}`), 10) || 0;
+        let lastServerTs = parseInt(lsGet(`potato-server-ts-${userId}`), 10) || 0;
         const DAY_RESET_HOUR = 5;
         const IDLE_RESET_MS = 1 * 60 * 60 * 1000;
         let isSyncingFromCloud = false;
@@ -2110,29 +2111,53 @@
             }
             return false;
         }
-        
-        function mergeTodos(local, remote) {
-            const map = new Map();
-            (local || []).forEach(t => map.set(t.id, t));
-            (remote || []).forEach(t => {
-                const cur = map.get(t.id);
-                if (!cur || (t.updatedAt || 0) >= (cur.updatedAt || 0)) map.set(t.id, t);
-            });
-            return [...map.values()];
-        }
-        function isTodosAhead(merged, remote) {
-            const r = new Map((remote || []).map(t => [t.id, t]));
-            return merged.some(t => !r.has(t.id) || (t.updatedAt || 0) > (r.get(t.id).updatedAt || 0));
-        }
-        
-        function saveState() {
-            localStorage.setItem(`potato-todos-${userId}`, JSON.stringify(todos));
-            localStorage.setItem(`potato-focus-seconds-${userId}`, accumulatedFocusSeconds.toString());
-            localStorage.setItem(`potato-last-date-${userId}`, lastSavedDate);
-            localStorage.setItem(`potato-active-day-${userId}`, activeDayKey);
-            localStorage.setItem(`potato-history-${userId}`, JSON.stringify(focusHistory));
 
-            if (isCloudSyncActive && db && !isSyncingFromCloud) {
+        /* ==============================================================
+           [추가] 타이머 실행 상태 저장/복원 (새로고침·메모리 회수 대비)
+           - 저장 시각(savedAt)과 함께 남은 시간을 기록 → 복원 시 경과 시간만큼 이어서 계산
+           ============================================================== */
+        const RUN_KEY = `potato-run-state-${userId}`;
+        let restoringRun = false;
+
+        function persistRunState() {
+            if (restoringRun) return;
+            try {
+                const pick = (s) => ({ timeRemaining: s.timeRemaining, totalSeconds: s.totalSeconds, isRunning: !!s.isRunning });
+                lsSet(RUN_KEY, JSON.stringify({
+                    v: 1,
+                    savedAt: Date.now(),
+                    currentMode: currentMode,
+                    states: { focus: pick(tabStates.focus), short: pick(tabStates.short), timer: pick(tabStates.timer) },
+                    actual: actualFocusSecondsCompleted,
+                    target: focusSessionTarget,
+                    lastCompleted: lastCompletedMode,
+                    alertPending: customAlert.classList.contains('show')
+                }));
+            } catch (e) {}
+        }
+
+        /* [수정] 로컬 저장(자주 호출해도 가벼움)과 클라우드 저장(Firestore, 호출 수 제한)을 분리 */
+        function saveLocal() {
+            lsSet(`potato-todos-${userId}`, JSON.stringify(todos));
+            lsSet(`potato-focus-seconds-${userId}`, accumulatedFocusSeconds.toString());
+            lsSet(`potato-last-date-${userId}`, lastSavedDate);
+            lsSet(`potato-active-day-${userId}`, activeDayKey);
+            lsSet(`potato-history-${userId}`, JSON.stringify(focusHistory));
+            persistRunState();
+        }
+
+        let cloudDirty = false;
+        let cloudTimer = null;
+        let cloudTimerAt = 0;
+        let lastCloudPush = 0;
+
+        function flushCloud() {
+            cloudTimer = null;
+            if (!cloudDirty) return;
+            if (!isCloudSyncActive || !db || isSyncingFromCloud) return;
+            cloudDirty = false;
+            lastCloudPush = Date.now();
+            try {
                 db.collection("users").doc(userId).set({
                     todos: todos,
                     accumulatedFocusSeconds: accumulatedFocusSeconds,
@@ -2148,7 +2173,28 @@
                     updatedAt: Date.now(),
                     updatedAtServer: firebase.firestore.FieldValue.serverTimestamp()
                 }, { merge: true }).catch(err => console.error("Firestore Save Error:", err));
+            } catch (e) { console.error("Firestore Save Error:", e); }
+        }
+
+        // urgent: 할 일/별/설정 등 변경 (1.5초 디바운스, 최소 5초 간격)
+        // non-urgent: 타이머 진행 중 주기 저장 (최소 2분 간격)
+        function scheduleCloudPush(urgent) {
+            if (!isCloudSyncActive || !db || isSyncingFromCloud) return;
+            cloudDirty = true;
+            const now = Date.now();
+            const minGap = urgent ? 5000 : 120000;
+            const wait = Math.max(urgent ? 1500 : 0, lastCloudPush + minGap - now);
+            if (cloudTimer) {
+                if (cloudTimerAt <= now + wait) return;
+                clearTimeout(cloudTimer);
             }
+            cloudTimerAt = now + wait;
+            cloudTimer = setTimeout(flushCloud, wait);
+        }
+
+        function saveState(urgent = true) {
+            saveLocal();
+            scheduleCloudPush(urgent);
         }
 
         function initCloudSync() {
@@ -2163,7 +2209,7 @@
                 if (ts) {
                     if (ts <= lastServerTs) return;
                     lastServerTs = ts;
-                    localStorage.setItem(`potato-server-ts-${userId}`, String(ts));
+                    lsSet(`potato-server-ts-${userId}`, String(ts));
                 }
                 if (data.writerId === CLIENT_ID) return;
 
@@ -2219,23 +2265,24 @@
                 }
                 if (typeof data.isAutoPomo === 'boolean') {
                     isAutoPomo = data.isAutoPomo;
-                    localStorage.setItem(`potato-auto-pomo-${userId}`, isAutoPomo.toString());
+                    lsSet(`potato-auto-pomo-${userId}`, isAutoPomo.toString());
                 }
 
-                localStorage.setItem(`potato-todos-${userId}`, JSON.stringify(todos));
-                localStorage.setItem(`potato-focus-seconds-${userId}`, accumulatedFocusSeconds.toString());
-                localStorage.setItem(`potato-last-date-${userId}`, lastSavedDate);
-                localStorage.setItem(`potato-active-day-${userId}`, activeDayKey);
-                localStorage.setItem(`potato-pomo-stars-${userId}`, pomoStars.toString());
-                localStorage.setItem(`potato-pomo-cycles-${userId}`, pomoCycleCount.toString());
-                localStorage.setItem(`potato-target-goal-${userId}`, targetCycleGoal.toString());
-                localStorage.setItem(`potato-history-${userId}`, JSON.stringify(focusHistory));
+                lsSet(`potato-todos-${userId}`, JSON.stringify(todos));
+                lsSet(`potato-focus-seconds-${userId}`, accumulatedFocusSeconds.toString());
+                lsSet(`potato-last-date-${userId}`, lastSavedDate);
+                lsSet(`potato-active-day-${userId}`, activeDayKey);
+                lsSet(`potato-pomo-stars-${userId}`, pomoStars.toString());
+                lsSet(`potato-pomo-cycles-${userId}`, pomoCycleCount.toString());
+                lsSet(`potato-target-goal-${userId}`, targetCycleGoal.toString());
+                lsSet(`potato-history-${userId}`, JSON.stringify(focusHistory));
 
                 statsDateEl.textContent = getFormattedDate(new Date());
                 renderTodos();
                 updateStatsDisplay();
                 renderPomoTracker();
                 updateDisplay();
+                persistRunState();
                 isSyncingFromCloud = false;
                 const cleaned = cleanupCompletedTodos();
                 const pushHistory = todosAhead || ((historyAhead || focusAhead) && (Date.now() - lastMergePushMs > 15000));
@@ -2328,6 +2375,22 @@
             if (statsCounterEl.textContent !== label) statsCounterEl.textContent = label;
         }
 
+        /* [수정] 진행 표시: 12시 방향부터 시계 방향 부채꼴 path (a~b: 0~1 비율) */
+        function pieD(a, b) {
+            const span = b - a;
+            if (span <= 0.0005) return '';
+            const R = 110, C = 120;
+            if (span >= 0.9995) {
+                return `M${C} ${C - R} A${R} ${R} 0 1 1 ${C} ${C + R} A${R} ${R} 0 1 1 ${C} ${C - R} Z`;
+            }
+            const pt = (f) => {
+                const t = f * 2 * Math.PI;
+                return [(C + R * Math.sin(t)).toFixed(1), (C - R * Math.cos(t)).toFixed(1)];
+            };
+            const p0 = pt(a), p1 = pt(b);
+            return `M${C} ${C} L${p0[0]} ${p0[1]} A${R} ${R} 0 ${span > 0.5 ? 1 : 0} 1 ${p1[0]} ${p1[1]} Z`;
+        }
+
         function updateDisplay() {
             let state = tabStates[currentMode];
             const displaySecs = currentMode === 'timer' ? Math.floor(state.timeRemaining) : Math.ceil(state.timeRemaining);
@@ -2336,40 +2399,25 @@
             const timeStr = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
             if (timeText.textContent !== timeStr) timeText.textContent = timeStr;
             
+            let d;
             if (currentMode === 'timer') {
-                progressCircle.style.strokeDashoffset = '0';
-                progressCircle.__lastDash = null; progressCircle.__lastOff = null;
                 const cycleIndex = Math.floor(displaySecs / 3600);
                 const progressRatio = (displaySecs % 3600) / 3600;
-                
-                if (currentMode === 'timer') {
-                  const cycleIndex = Math.floor(displaySecs / 3600);
-                  const progressRatio = (displaySecs % 3600) / 3600;
-                  let dash;
-
-                  if (cycleIndex % 2 === 0) {
-                    const emptyLen = progressRatio * totalLength;
-                    const fillLen = totalLength - emptyLen;
-                    dash = `0 ${emptyLen.toFixed(2)} ${fillLen.toFixed(2)} ${totalLength}`;
-                  } else {
-                    const fillLen = progressRatio * totalLength;
-                    dash = `${fillLen.toFixed(2)} ${totalLength}`;
-                  }
-
-                  // 값이 실제로 바뀔 때만 다시 그림 (1초에 1번)
-                  if (progressCircle.__lastDash !== dash) {
-                    progressCircle.style.strokeDasharray = dash;
-                    progressCircle.__lastDash = dash;
-                  }
-                  if (progressCircle.__lastOff !== '0') {
-                    progressCircle.style.strokeDashoffset = '0';
-                    progressCircle.__lastOff = '0';
-                  }
+                if (cycleIndex % 2 === 0) {
+                    d = pieD(progressRatio, 1);
                 } else {
-                const offset = totalLength - (state.timeRemaining / (state.totalSeconds || 1)) * totalLength;
-                const offStr = (isNaN(offset) ? 0 : offset).toFixed(2);
-                if (progressCircle.__lastDash !== 'full') { progressCircle.style.strokeDasharray = `${totalLength} ${totalLength}`; progressCircle.__lastDash = 'full'; }
-                if (progressCircle.__lastOff !== offStr) { progressCircle.style.strokeDashoffset = offStr; progressCircle.__lastOff = offStr; }
+                    d = pieD(0, progressRatio);
+                }
+            } else {
+                let ratio = state.timeRemaining / (state.totalSeconds || 1);
+                if (isNaN(ratio)) ratio = 0;
+                ratio = Math.max(0, Math.min(1, ratio));
+                d = pieD(0, ratio);
+            }
+            // 값이 실제로 바뀔 때만 DOM 갱신
+            if (progressCircle.__d !== d) {
+                progressCircle.__d = d;
+                progressCircle.setAttribute('d', d);
             }
         }
 
@@ -2403,9 +2451,11 @@
             }
             
             updateDisplay();
+            persistRunState();
         }
 
         let lastFocusSaveTime = 0;
+        let lastLocalSaveTime = 0;
 
         function recordFocusTime(seconds, 
                                  atMs) {
@@ -2459,7 +2509,8 @@
             if (curHour > prevHour && curHour >= 1) playHourlyAlert();
         }
 
-        const TICK_MS = 50;
+        // [수정] 50ms → 100ms (시간 계산은 Date.now() 기준이라 정확도 영향 없음)
+        const TICK_MS = 100;
 
         function timerLoop() {
             const now = Date.now();
@@ -2467,26 +2518,22 @@
             let elapsedSeconds = (now - lastTimestamp) / 1000;
             lastTimestamp = now;
 
-            let anyRunning = false;
-
             if (tabStates.focus.isRunning) {
-                anyRunning = true;
                 const consumed = Math.min(Math.max(0, elapsedSeconds), tabStates.focus.timeRemaining);
                 tabStates.focus.timeRemaining = Math.max(0, tabStates.focus.timeRemaining - consumed);
                 addFocusSeconds(consumed, now);
                 actualFocusSecondsCompleted += consumed;
 
-                    // 지금 보고 있는 탭일 때만 연출. 다른 탭이면 false → 자동 페이드아웃
-                    CosmicFX.updateState(tabStates.focus.timeRemaining, 'focus', currentMode === 'focus');
+                // 지금 보고 있는 탭일 때만 연출. 다른 탭이면 false → 자동 페이드아웃
+                CosmicFX.updateState(tabStates.focus.timeRemaining, 'focus', currentMode === 'focus');
 
-                    if (tabStates.focus.timeRemaining <= 0) {
+                if (tabStates.focus.timeRemaining <= 0) {
                     tabStates.focus.timeRemaining = 0;
                     stopTimerWithAlert('focus');
                 }
             }
 
             if (tabStates.short.isRunning) {
-                anyRunning = true;
                 const consumed = Math.min(Math.max(0, elapsedSeconds), tabStates.short.timeRemaining);
                 tabStates.short.timeRemaining = Math.max(0, tabStates.short.timeRemaining - consumed);
 
@@ -2500,13 +2547,18 @@
             }
 
             if (tabStates.timer.isRunning) {
-                anyRunning = true;
                 advanceGeneralTimer(elapsedSeconds, now);
             }
             updateStatsDisplay();
+
+            // 로컬 저장은 2초마다(복원용), 클라우드는 10초마다 "요청"만 하고 실제 쓰기는 2분 간격으로 제한
+            if (now - lastLocalSaveTime > 2000) {
+                lastLocalSaveTime = now;
+                saveLocal();
+            }
             if (now - lastFocusSaveTime > 10000) {
                 lastFocusSaveTime = now;
-                saveState();
+                scheduleCloudPush(false);
             }
             updateDisplay();
 
@@ -2551,9 +2603,10 @@
                         return;
                     }
                 }
-                prepareAudio(true);
+                prepareAudio(false);
                 state.isRunning = true;
                 startBtn.textContent = 'STOP';
+                saveLocal();
                 
                 if (!timerAnimationId) {
                     lastTimestamp = Date.now();
@@ -2593,6 +2646,7 @@
                 releaseAudioIfIdle();
             }
             updateDisplay();
+            saveLocal();
         }
 
         function setMode(mode) {
@@ -2626,16 +2680,30 @@
             }
 
             updateDisplay(); 
+            persistRunState();
         }
 
         function handleManualTabChange(mode) {
             updateLastActive();
             if (isAutoPomo) {
                 isAutoPomo = false;
-                localStorage.setItem(`potato-auto-pomo-${userId}`, 'false');
+                lsSet(`potato-auto-pomo-${userId}`, 'false');
                 renderPomoTracker();
             }
             setMode(mode);
+        }
+
+        /* [추가] 완료 팝업 표시 (정상 완료 / 자리 비운 사이 완료 복원 공용) */
+        function showCompletionPopup(mode) {
+            if (mode === 'focus') {
+                customAlertBox.classList.add('wide');
+                customAlertMsg.textContent = '시간이 다 되었습니다! 고생하셨어요 🎉';
+            } else {
+                customAlertBox.classList.remove('wide');
+                customAlertMsg.textContent = '이제 다시 시작해 볼까요? 💪🏻';
+            }
+            lastCompletedMode = mode;
+            customAlert.classList.add('show');
         }
 
         /* [타이머 0초 완료 시: 알람 즉시 실행 및 고요한 축하 모드] */
@@ -2655,24 +2723,17 @@
             updateDisplay();
             try { playEndAlert(completedMode); } catch (e) { console.error(e); }
 
-            if (completedMode === 'focus') {
-                customAlertBox.classList.add('wide');
-                customAlertMsg.textContent = '시간이 다 되었습니다! 고생하셨어요 🎉';
-            } else {
-                customAlertBox.classList.remove('wide');
-                customAlertMsg.textContent = '이제 다시 시작해 볼까요? 💪🏻';
-            }
-
-            lastCompletedMode = completedMode;
-            customAlert.classList.add('show');
+            showCompletionPopup(completedMode);
             
             if (completedMode === currentMode) {   // 보고 있는 탭일 때만 연출
-                            CosmicFX.stage = 3;
-                            CosmicFX.activeVisualMode = completedMode;
-                            CosmicFX.dimAlpha = 0.55;
-                            CosmicFX.nebulaAlpha = 0.55;
-                       }
-                    }
+                CosmicFX.stage = 3;
+                CosmicFX.activeVisualMode = completedMode;
+                CosmicFX.dimAlpha = 0.55;
+                CosmicFX.nebulaAlpha = 0.55;
+            }
+            saveLocal();
+        }
+
         /* [완료 확인 버튼: 부드러운 4단계 복귀 및 0.8초 페이드아웃] */
         let isClosingAlert = false;
         function closeCustomAlert() {
@@ -2725,12 +2786,97 @@
                 }
             } catch (e) {}
 
+            persistRunState();
             setTimeout(() => { isClosingAlert = false; }, 350);
             setTimeout(releaseAudioIfIdle, 1100);
         }
 
+        /* [추가] 페이지 로드 시 저장된 타이머 상태 복원 */
+        function restoreRunState() {
+            let snap = null;
+            try { const raw = lsGet(RUN_KEY); if (raw) snap = JSON.parse(raw); } catch (e) { snap = null; }
+            if (!snap || snap.v !== 1 || !snap.states) return;
+
+            restoringRun = true;
+            let anyRunning = false;
+            try {
+                const now = Date.now();
+                const savedAt = snap.savedAt || now;
+                const elapsed = Math.max(0, (now - savedAt) / 1000);
+
+                ['focus', 'short', 'timer'].forEach(m => {
+                    const s = snap.states[m];
+                    if (!s) return;
+                    tabStates[m].timeRemaining = Math.max(0, Number(s.timeRemaining) || 0);
+                    tabStates[m].totalSeconds = Math.max(0, Number(s.totalSeconds) || 0);
+                    tabStates[m].isRunning = !!s.isRunning;
+                });
+                actualFocusSecondsCompleted = Number(snap.actual) || 0;
+                focusSessionTarget = (typeof snap.target === 'number') ? snap.target : null;
+                lastCompletedMode = (snap.lastCompleted === 'short') ? 'short' : 'focus';
+
+                const focusWasRunning = tabStates.focus.isRunning;
+                let completedAway = null;
+
+                if (tabStates.focus.isRunning) {
+                    const st = tabStates.focus;
+                    const consumed = Math.min(elapsed, st.timeRemaining);
+                    st.timeRemaining = Math.max(0, st.timeRemaining - consumed);
+                    addFocusSeconds(consumed, savedAt + consumed * 1000);
+                    actualFocusSecondsCompleted += consumed;
+                    if (st.timeRemaining <= 0) { st.timeRemaining = 0; st.isRunning = false; completedAway = 'focus'; }
+                }
+                if (tabStates.short.isRunning) {
+                    const st = tabStates.short;
+                    const consumed = Math.min(elapsed, st.timeRemaining);
+                    st.timeRemaining = Math.max(0, st.timeRemaining - consumed);
+                    if (st.timeRemaining <= 0) { st.timeRemaining = 0; st.isRunning = false; if (!completedAway) completedAway = 'short'; }
+                }
+                if (tabStates.timer.isRunning) {
+                    const st = tabStates.timer;
+                    const eff = Math.max(0, Math.min(elapsed, 59999 - st.timeRemaining));
+                    st.timeRemaining += eff;
+                    if (!focusWasRunning) addFocusSeconds(eff, savedAt + eff * 1000);
+                    if (st.timeRemaining >= 59999) st.isRunning = false;
+                }
+
+                const m = ['focus', 'short', 'timer'].includes(snap.currentMode) ? snap.currentMode : 'focus';
+                setMode(m);
+
+                // 자리를 비운 사이 끝났거나, 팝업이 떠 있던 상태였다면 완료 팝업 복원
+                const pendingMode = completedAway || (snap.alertPending ? lastCompletedMode : null);
+                if (pendingMode) showCompletionPopup(pendingMode);
+
+                anyRunning = Object.values(tabStates).some(s => s.isRunning);
+                if (anyRunning) {
+                    lastTimestamp = Date.now();
+                    if (timerAnimationId) clearTimeout(timerAnimationId);
+                    timerAnimationId = setTimeout(timerLoop, TICK_MS);
+                }
+            } catch (e) {
+                console.warn('타이머 상태 복원 실패', e);
+            } finally {
+                restoringRun = false;
+            }
+
+            updateDisplay();
+            updateStatsDisplay();
+            persistRunState();
+
+            // 브라우저 자동재생 정책: 복원 후 첫 터치에서 오디오를 준비해 알람이 울릴 수 있게 함
+            if (anyRunning) {
+                document.addEventListener('pointerdown', () => {
+                    if (Object.values(tabStates).some(s => s.isRunning)) prepareAudio(false);
+                }, { once: true, passive: true });
+            }
+        }
+
         document.addEventListener('visibilitychange', () => {
-            if (document.hidden) return;
+            if (document.hidden) {
+                saveLocal();
+                if (cloudDirty) flushCloud();
+                return;
+            }
             if (Object.values(tabStates).some(st => st.isRunning)) {
                 if (timerAnimationId) clearTimeout(timerAnimationId);
                 timerLoop(); // 밀린 시간을 즉시 한 번에 반영
@@ -2739,7 +2885,7 @@
             updateStatsDisplay();
             checkDayRollover();
         });
-        window.addEventListener('pagehide', () => { saveState(); });
+        window.addEventListener('pagehide', () => { saveLocal(); if (cloudDirty) flushCloud(); });
 
         /* [sec 및 min 입력값 1자리 입력 시 자동으로 0 채움 통일] */
         let settingsSnapshot = null;
@@ -2759,7 +2905,7 @@
             document.getElementById('input-short-sec').value = String(modeSettings.short.sec).padStart(2, '0');
             document.getElementById('input-target-cycles').value = String(targetCycleGoal);
 
-            const isSavePermanent = localStorage.getItem(`potato-save-default-${userId}`) === 'true';
+            const isSavePermanent = lsGet(`potato-save-default-${userId}`) === 'true';
             document.getElementById('chk-save-default').checked = isSavePermanent;
 
             settingsSnapshot = JSON.stringify({
@@ -2790,7 +2936,7 @@
 
             const newTargetGoal = Math.min(99, Math.max(1, parseInt(document.getElementById('input-target-cycles').value, 10) || 3));
             const isSaveDefault = document.getElementById('chk-save-default').checked;
-            localStorage.setItem(`potato-save-default-${userId}`, isSaveDefault.toString());
+            lsSet(`potato-save-default-${userId}`, isSaveDefault.toString());
 
             const newSnapshot = JSON.stringify({
                 settings: newSettings,
@@ -2799,13 +2945,13 @@
             });
 
             const hasChanged = (newSnapshot !== settingsSnapshot);
-            localStorage.setItem(`potato-target-goal-${userId}`, newTargetGoal.toString());
+            lsSet(`potato-target-goal-${userId}`, newTargetGoal.toString());
             
             if (isSaveDefault) {
-                localStorage.setItem(`potato-timer-presets-${userId}`, JSON.stringify(newSettings));
-                localStorage.setItem(`potato-target-goal-${userId}`, newTargetGoal.toString());
+                lsSet(`potato-timer-presets-${userId}`, JSON.stringify(newSettings));
+                lsSet(`potato-target-goal-${userId}`, newTargetGoal.toString());
             } else {
-                localStorage.removeItem(`potato-timer-presets-${userId}`);
+                lsRemove(`potato-timer-presets-${userId}`);
             }
 
             modeSettings = newSettings;
@@ -3251,14 +3397,14 @@
             }, { passive: true });
         });
         /* [안드로이드 크롬: 키보드 높이만큼 투두 서랍 올리기] */
-            if ('virtualKeyboard' in navigator) {
-                navigator.virtualKeyboard.overlaysContent = true;
-                navigator.virtualKeyboard.addEventListener('geometrychange', () => {
-                    const inputFocused = document.activeElement && document.activeElement.id === 'todo-input';
-                    const h = inputFocused ? navigator.virtualKeyboard.boundingRect.height : 0;
-                    document.documentElement.style.setProperty('--kb-h', h + 'px');
-                });
-            }
+        if ('virtualKeyboard' in navigator) {
+            navigator.virtualKeyboard.overlaysContent = true;
+            navigator.virtualKeyboard.addEventListener('geometrychange', () => {
+                const inputFocused = document.activeElement && document.activeElement.id === 'todo-input';
+                const h = inputFocused ? navigator.virtualKeyboard.boundingRect.height : 0;
+                document.documentElement.style.setProperty('--kb-h', h + 'px');
+            });
+        }
 
         /* [서랍 밖 터치 시 blur 처리] */
         document.addEventListener('click', (event) => {
@@ -3510,6 +3656,7 @@
         if (!activeDayKey) activeDayKey = getDateKey(new Date(lastActiveTime));
         lastSavedDate = getFormattedDate(keyToDate(activeDayKey));
         statsDateEl.textContent = getFormattedDate(new Date());
+        restoreRunState();   // [추가] 새로고침 전 실행 중이던 타이머 복원
         checkDayRollover();
         updateDisplay();
         renderTodos();
